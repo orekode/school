@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cat:*)",
+      "Bash(docker exec:*)",
+      "Bash(docker restart:*)",
+      "Bash(docker-compose down:*)",
+      "Bash(docker-compose up:*)",
+      "Bash(curl:*)",
+      "Bash(npm install)",
+      "Bash(docker-compose ps:*)",
+      "Bash(pkill:*)",
+      "Bash(php artisan config:publish:*)",
+      "Bash(xargs cat:*)",
+      "Bash(ls:*)",
+      "Bash(xargs -I {} sh -c 'echo \"\"\"\"File: $(basename {})\"\"\"\" && wc -l {} | awk \"\"\"\"{print \\\"\"\"\"Lines: \\\"\"\"\" \\$1}\"\"\"\" && du -h {} | awk \"\"\"\"{print \\\"\"\"\"Size: \\\"\"\"\" \\$1}\"\"\"\" && echo \"\"\"\"\"\"\"\"')",
+      "Bash(for file in /Users/orekode/Documents/school/BACKEND*.{md,txt})",
+      "Bash(do:*)",
+      "Bash(done)",
+      "Bash(php artisan make:model:*)",
+      "Bash(python3:*)",
+      "Bash(docker-compose restart:*)",
+      "Bash(docker stop:*)",
+      "Bash(docker logs:*)",
+      "Bash(docker ps:*)",
+      "Bash(\"TOKEN=9|kT2WWNKg44Pv9hXjS3e4TM4XzrsoduIvMt1rex6Df807367a\")"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

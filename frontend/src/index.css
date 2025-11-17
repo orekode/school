@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+body {
+  @apply bg-black;
+}
+
+* {
+  transition: 0.2s;
+  font-family: "Stack Sans Notch", sans-serif;
+  font-optical-sizing: auto;
+  font-style: normal;
+}
+
+
+@layer components {
+  .flex-row {
+    @apply flex items-center justify-between;
+  }
+
+  .gap-row {
+    @apply px-12
+  }
+
+  .gap-col {
+    @apply py-4
+  }
+  .max-w {
+    @apply max-w-[1920px] w-full mx-auto
+  }
+  .btn {
+    @apply bg-blue-600 rounded-3xl text-white px-6 py-3 transition-all duration-300 hover:scale-105 hover:shadow-lg;
+  }
+
+  .btn-outline {
+    @apply border border-white rounded-3xl text-white px-6 py-3 transition-all duration-300 hover:scale-105 hover:bg-white hover:text-black;
+  }
+}

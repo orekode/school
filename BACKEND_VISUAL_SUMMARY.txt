@@ -1,0 +1,251 @@
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║               LEARNING PLATFORM BACKEND - VISUAL ARCHITECTURE SUMMARY         ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ FRAMEWORK & TECH STACK                                                      │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  Laravel 12.0  ◄─────────────►  PHP 8.2+  ◄────────────►  MySQL Database   │
+│       │                             │                            │         │
+│   Eloquent ORM                Sanctum Auth                 Docker Container │
+│   RESTful API                 Token-Based                  Docker Compose   │
+│   1,839 lines                 Middleware                   (school_db)      │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ DATABASE MODELS (8 TOTAL)                                                   │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│   ┌────────────┐                                                           │
+│   │    USER    │◄─────────────────────────────────────────┐                │
+│   │  (roles:   │                                          │                │
+│   │  student,  │                                      ┌───┴──────────┐     │
+│   │ instructor,│                                      │ relationships│     │
+│   │   admin)   │                                      └───┬──────────┘     │
+│   └────────────┘                                          │                │
+│        │                                                  │                │
+│        ├─── hasMany ──► ENROLLMENT ◄────────► TUTORIAL   │                │
+│        │                    │                    (courses)│                │
+│        ├─── hasMany ──► BOOKING ◄────────► SERVICE       │                │
+│        │                    │            (prof. services)│                │
+│        ├─── hasMany ──► APPLICATION ◄────► JOB           │                │
+│        │                    │              (recruitment) │                │
+│        └─── hasMany ──► MESSAGE            (contact)     │                │
+│                                                           │                │
+│        (All models use Soft Deletes)                    [Creator]          │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ API ENDPOINTS (40+ ROUTES)                                                  │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  PUBLIC (No Auth)                                                          │
+│  ├── POST   /api/v1/register                                              │
+│  ├── POST   /api/v1/login                                                 │
+│  ├── GET    /api/v1/tutorials, /tutorials/{id}                            │
+│  ├── GET    /api/v1/services, /services/{id}                              │
+│  ├── GET    /api/v1/jobs, /jobs/{id}                                      │
+│  └── POST   /api/v1/messages                                              │
+│                                                                             │
+│  PROTECTED (Auth Required)                                                 │
+│  ├── POST   /api/v1/logout, GET /me, PUT /profile                        │
+│  ├── GET|POST /api/v1/enrollments* (manage courses)                       │
+│  ├── GET|POST /api/v1/bookings* (manage services)                         │
+│  └── GET|POST /api/v1/applications* (apply for jobs)                      │
+│                                                                             │
+│  ADMIN (Auth + Admin Role)                                                 │
+│  ├── GET    /api/v1/admin/dashboard/stats                                │
+│  ├── CRUD   /api/v1/admin/tutorials, /services, /jobs                    │
+│  ├── CRUD   /api/v1/admin/users (manage users)                            │
+│  ├── CRUD   /api/v1/admin/messages (manage contact)                       │
+│  └── GET    /api/v1/admin/*/stats (statistics)                            │
+│                                                                             │
+│  Query Params: search, category, level, type, status, sort_by,           │
+│                sort_order, per_page                                       │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ API CONTROLLERS (9 TOTAL)                                                   │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│   AuthController ────────────────► register, login, logout, me            │
+│                                    updateProfile, changePassword           │
+│                                                                             │
+│   TutorialController ────────────► index, show, store, update, destroy   │
+│   ServiceController              stats                                     │
+│   JobController                                                            │
+│                                                                             │
+│   EnrollmentController ──────────► + updateProgress, cancel              │
+│   BookingController              + complete                               │
+│   ApplicationController          + downloadResume                         │
+│                                                                             │
+│   MessageController ─────────────► + reply, toggleRead                   │
+│                                                                             │
+│   UserController ────────────────► index, show, updateStatus            │
+│                                    updateRole, destroy, stats,           │
+│                                    dashboardStats                         │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ AUTHENTICATION FLOW                                                         │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│   User Registration                    User Login                          │
+│   ─────────────────                    ──────────                          │
+│   1. Submit credentials    ───►    1. Email + password                    │
+│   2. Status: pending               2. Validate credentials                │
+│   3. Token issued                  3. Check not suspended                 │
+│   4. Admin activation needed       4. Delete old tokens                   │
+│                                    5. Generate new token                  │
+│                                                                             │
+│   Protected Route Access                                                   │
+│   ────────────────────                                                     │
+│   Authorization: Bearer {token}                                           │
+│        │                                                                   │
+│        ├─► Sanctum validates token                                        │
+│        │                                                                   │
+│        ├─► CheckUserStatus checks status ≠ suspended                     │
+│        │                                                                   │
+│        └─► IsAdmin checks role = admin (if needed)                       │
+│                                                                             │
+│   Response:  401 Unauthorized (missing/invalid token)                    │
+│              403 Forbidden (suspended or wrong role)                      │
+│              200 OK (success)                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ DATABASE MIGRATIONS (12 FILES)                                              │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  Foundation:                    Custom Features:                          │
+│  ├─ users                       ├─ tutorials                              │
+│  ├─ password_reset_tokens       ├─ services                               │
+│  ├─ sessions                    ├─ job_postings                           │
+│  ├─ cache                       ├─ enrollments                            │
+│  └─ jobs (queue)                ├─ bookings                               │
+│                                 ├─ applications                           │
+│  Auth:                          ├─ messages                               │
+│  └─ personal_access_tokens      └─ users extensions (phone, role,         │
+│     (Sanctum)                      status, avatar)                        │
+│                                                                             │
+│  Features: Soft deletes, timestamps, indexes, foreign keys, JSON columns │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ CORE FEATURES                                                               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  Search & Filtering      Role-Based Access      Data Management           │
+│  ├─ Full text search     ├─ Student role        ├─ Soft deletes          │
+│  ├─ By category          ├─ Instructor role     ├─ Timestamps            │
+│  ├─ By level/type        ├─ Admin role          ├─ Eager loading        │
+│  ├─ By status            ├─ Middleware          └─ Pagination           │
+│  └─ Smart sorting        │   protection                                   │
+│                          └─ Status checking     Advanced:               │
+│  Pagination:                                    ├─ JSON columns          │
+│  └─ Per page: 15         Progress Tracking      ├─ Relationships        │
+│                          ├─ Enrollment          ├─ Query scopes         │
+│  Relationships:            progress             ├─ Accessors/Mutators   │
+│  ├─ Eager loaded         ├─ Lesson completion   └─ Auto-slug generation │
+│  ├─ With eager queries   ├─ Quiz scores                                  │
+│  └─ N+1 prevention       └─ Time tracking                                │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ CONFIGURATION                                                               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  Database:              CORS:                  Session:                   │
+│  ├─ Type: MySQL         ├─ Origins: *          ├─ Driver: database      │
+│  ├─ Host: school_db     ├─ Methods: *          ├─ Lifetime: 120 min      │
+│  ├─ Port: 3306          ├─ Headers: *          └─ Domain: localhost      │
+│  ├─ Database: school_db └─ Credentials: false                            │
+│  └─ Charset: utf8mb4                          Queue:                     │
+│                         Sanctum:               └─ Driver: database       │
+│  Auth:                  ├─ Token-based                                    │
+│  ├─ Guard: web          ├─ No expiration       Cache:                    │
+│  ├─ Provider: Eloquent  ├─ Stateful domains:  └─ Driver: database       │
+│  └─ Model: User         │  - localhost:5173                              │
+│                         │  - localhost:3000    File Storage:             │
+│                         └─ - 127.0.0.1         └─ Driver: local         │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ WORKFLOW EXAMPLES                                                           │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  COURSE ENROLLMENT                 JOB APPLICATION                        │
+│  ──────────────────                 ───────────────                       │
+│  1. User registers                  1. User registers                     │
+│  2. View tutorials (public)         2. View jobs (public)                │
+│  3. Login                           3. Login                              │
+│  4. Enroll in tutorial              4. Submit application                 │
+│  5. Track progress                  5. Admin reviews                      │
+│  6. Complete lessons                6. Accept/Reject                      │
+│  7. Auto-mark complete at 100%      7. Status updated                     │
+│                                                                             │
+│  SERVICE BOOKING                    USER MANAGEMENT                       │
+│  ────────────────                   ─────────────────                     │
+│  1. View services (public)          1. Admin views users                  │
+│  2. Login                           2. Change user status                 │
+│  3. Book service                    3. Update user role                   │
+│  4. Set booking date/time           4. Suspend problematic accounts       │
+│  5. Admin marks complete            5. Track user statistics              │
+│  6. Completion tracked                                                     │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ FILE STRUCTURE OVERVIEW                                                     │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  backend/                                                                  │
+│  ├── app/                                                                  │
+│  │   ├── Models/               (8 models)                                 │
+│  │   ├── Http/                                                            │
+│  │   │   ├── Controllers/Api/  (9 controllers)                           │
+│  │   │   └── Middleware/       (IsAdmin, CheckUserStatus)                │
+│  │   └── Providers/            (AppServiceProvider)                       │
+│  ├── database/                                                            │
+│  │   ├── migrations/           (12 migrations)                           │
+│  │   ├── factories/                                                       │
+│  │   └── seeders/                                                         │
+│  ├── routes/                                                              │
+│  │   └── api.php               (API route definitions)                   │
+│  ├── config/                                                              │
+│  │   ├── cors.php              (CORS settings)                           │
+│  │   ├── sanctum.php           (Auth config)                             │
+│  │   ├── database.php          (DB connections)                          │
+│  │   └── auth.php              (Auth defaults)                           │
+│  ├── storage/                  (File storage)                             │
+│  ├── .env                      (Environment variables)                    │
+│  └── vendor/                   (Dependencies)                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ DEPLOYMENT READY                                                            │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  ✓ Authentication system in place                                         │
+│  ✓ Role-based access control                                              │
+│  ✓ Comprehensive validation                                               │
+│  ✓ Error handling with proper HTTP status codes                           │
+│  ✓ Database indexed for performance                                       │
+│  ✓ Soft deletes for data recovery                                         │
+│  ✓ CORS configured for frontend                                           │
+│  ✓ API documentation complete                                             │
+│  ✓ Environmental configuration ready                                      │
+│  ✓ Ready for production deployment                                        │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
